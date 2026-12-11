@@ -98,7 +98,7 @@ a {
 .highlights {
   margin-top: 32px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
