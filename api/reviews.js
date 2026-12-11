@@ -1,4 +1,6 @@
 
+const CONSENT_VERSION = "1.0";
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -15,8 +17,10 @@ export async function GET(request) {
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!supabaseUrl || !serviceKey) {
+      console.error("Hiányzó Supabase környezeti változó.");
+
       return Response.json(
-        { error: "A Supabase környezeti változói nincsenek beállítva." },
+        { error: "A szolgáltatás átmenetileg nem elérhető." },
         { status: 500 }
       );
     }
@@ -35,17 +39,21 @@ export async function GET(request) {
     const data = await response.json();
 
     if (!response.ok) {
+      console.error("Supabase lekérdezési hiba:", response.status);
+
       return Response.json(
-        { error: data.message || "Supabase hiba." },
-        { status: response.status }
+        { error: "A vélemények betöltése nem sikerült." },
+        { status: 500 }
       );
     }
 
     return Response.json(data);
 
   } catch (error) {
+    console.error("Vélemények lekérdezési hibája:", error.name);
+
     return Response.json(
-      { error: error.message || "Ismeretlen szerverhiba." },
+      { error: "A vélemények betöltése nem sikerült." },
       { status: 500 }
     );
   }
@@ -60,18 +68,55 @@ export async function POST(request) {
     const notificationEmail = process.env.REVIEWS_NOTIFICATION_EMAIL;
 
     if (!supabaseUrl || !serviceKey) {
+      console.error("Hiányzó Supabase környezeti változó.");
+
       return Response.json(
-        { error: "A Supabase környezeti változói nincsenek beállítva." },
+        { error: "A szolgáltatás átmenetileg nem elérhető." },
         { status: 500 }
       );
     }
 
-    const body = await request.json();
+    let body;
 
-    const name = String(body.name || "").trim();
-    const email = String(body.email || "").trim();
-    const message = String(body.message || "").trim();
-    const rating = Number(body.rating || 5);
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json(
+        { error: "Érvénytelen beküldött adatok." },
+        { status: 400 }
+      );
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { error: "Érvénytelen beküldött adatok." },
+        { status: 400 }
+      );
+    }
+
+    const name =
+      typeof body.name === "string" ? body.name.trim() : "";
+
+    const email =
+      typeof body.email === "string" ? body.email.trim() : "";
+
+    const message =
+      typeof body.message === "string" ? body.message.trim() : "";
+
+    const rating = Number(body.rating);
+
+    // Adatkezelési hozzájárulás ellenőrzése
+    const consentGiven = body.consent_given === true;
+
+    if (!consentGiven) {
+      return Response.json(
+        {
+          error:
+            "A vélemény beküldéséhez szükséges az adatkezelési hozzájárulás."
+        },
+        { status: 400 }
+      );
+    }
 
     if (!name || !message) {
       return Response.json(
@@ -80,21 +125,35 @@ export async function POST(request) {
       );
     }
 
-    if (name.length > 100 || message.length > 2000) {
+    if (
+      name.length > 100 ||
+      message.length > 2000 ||
+      email.length > 254
+    ) {
       return Response.json(
         { error: "A megadott szöveg túl hosszú." },
         { status: 400 }
       );
     }
 
-    if (rating < 1 || rating > 5) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return Response.json(
+        { error: "Érvénytelen e-mail-cím." },
+        { status: 400 }
+      );
+    }
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return Response.json(
         { error: "Érvénytelen értékelés." },
         { status: 400 }
       );
     }
 
-    // Vélemény mentése a Supabase adatbázisba
+    // Hozzájárulás időpontjának szerveroldali rögzítése
+    const consentAt = new Date().toISOString();
+
+    // Vélemény és hozzájárulás mentése
     const response = await fetch(
       `${supabaseUrl}/rest/v1/reviews`,
       {
@@ -103,24 +162,27 @@ export async function POST(request) {
           apikey: serviceKey,
           Authorization: `Bearer ${serviceKey}`,
           "Content-Type": "application/json",
-          Prefer: "return=representation"
+          Prefer: "return=minimal"
         },
         body: JSON.stringify({
           name,
           email: email || null,
           message,
           rating,
-          approved: false
+          approved: false,
+          consent_given: true,
+          consent_at: consentAt,
+          consent_version: CONSENT_VERSION
         })
       }
     );
 
-    const data = await response.json();
-
     if (!response.ok) {
+      console.error("Supabase mentési hiba:", response.status);
+
       return Response.json(
-        { error: data.message || "A vélemény mentése nem sikerült." },
-        { status: response.status }
+        { error: "A vélemény mentése nem sikerült." },
+        { status: 500 }
       );
     }
 
@@ -134,6 +196,11 @@ export async function POST(request) {
 
         const adminUrl =
           "https://dugulaselharitas-mohacs.hu/admin-velemenyek.html";
+
+        const formattedConsentDate =
+          new Date(consentAt).toLocaleString("hu-HU", {
+            timeZone: "Europe/Budapest"
+          });
 
         const emailResponse = await fetch(
           "https://api.resend.com/emails",
@@ -172,6 +239,32 @@ export async function POST(request) {
                   ${escapeHtml(message).replaceAll("\n", "<br>")}
                 </p>
 
+                <hr>
+
+                <h3>Adatkezelési hozzájárulás</h3>
+
+                <p>
+                  <strong>Hozzájárulás:</strong> Igen
+                </p>
+
+                <p>
+                  <strong>Rögzítés időpontja:</strong>
+                  ${escapeHtml(formattedConsentDate)}
+                </p>
+
+                <p>
+                  <strong>Adatkezelési tájékoztató verziója:</strong>
+                  ${CONSENT_VERSION}
+                </p>
+
+                <p>
+                  <a href="https://dugulaselharitas-mohacs.hu/adatkezeles.html">
+                    Adatkezelési tájékoztató
+                  </a>
+                </p>
+
+                <hr>
+
                 <p>
                   <a href="${adminUrl}">
                     Vélemény jóváhagyása vagy elutasítása
@@ -185,6 +278,9 @@ export async function POST(request) {
                 `Név: ${name}\n` +
                 `Értékelés: ${stars}\n` +
                 `Vélemény: ${message}\n\n` +
+                `Adatkezelési hozzájárulás: Igen\n` +
+                `Rögzítés időpontja: ${formattedConsentDate}\n` +
+                `Tájékoztató verziója: ${CONSENT_VERSION}\n\n` +
                 `Jóváhagyás vagy elutasítás:\n${adminUrl}`
             })
           }
@@ -194,15 +290,15 @@ export async function POST(request) {
 
         if (!emailResponse.ok) {
           console.error(
-            "Resend hiba:",
-            await emailResponse.text()
+            "Resend értesítési hiba:",
+            emailResponse.status
           );
         }
 
       } catch (emailError) {
         console.error(
           "E-mail értesítési hiba:",
-          emailError
+          emailError.name
         );
       }
 
@@ -222,10 +318,11 @@ export async function POST(request) {
     );
 
   } catch (error) {
+    console.error("Véleménybeküldési hiba:", error.name);
+
     return Response.json(
-      { error: error.message || "Ismeretlen szerverhiba." },
+      { error: "A vélemény elküldése nem sikerült." },
       { status: 500 }
     );
   }
 }
-
