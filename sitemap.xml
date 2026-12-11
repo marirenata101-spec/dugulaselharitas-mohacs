@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
@@ -23,6 +24,14 @@
 
   <url>
     <loc>https://dugulaselharitas-mohacs.hu/dugulaselharitas-pecsvarad.html</loc>
+  </url>
+
+  <url>
+    <loc>https://dugulaselharitas-mohacs.hu/ugyfel-velemenyek.html</loc>
+  </url>
+
+  <url>
+    <loc>https://dugulaselharitas-mohacs.hu/adatkezeles.html</loc>
   </url>
 
 </urlset>
