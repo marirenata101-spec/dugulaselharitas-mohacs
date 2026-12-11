@@ -1,3 +1,4 @@
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -22,7 +23,7 @@ export async function GET(request) {
 
     const url =
       `${supabaseUrl}/rest/v1/reviews` +
-  `?select=id,name,message,rating,created_at&approved=eq.true&order=created_at.desc`;
+      `?select=id,name,message,rating,created_at&approved=eq.true&order=created_at.desc`;
 
     const response = await fetch(url, {
       headers: {
@@ -144,15 +145,17 @@ export async function POST(request) {
             },
             body: JSON.stringify({
               from:
-                "Duguláselhárítás vélemények <onboarding@resend.dev>",
+                "FOLBI Duguláselhárítás <onboarding@resend.dev>",
 
               to: [notificationEmail],
 
               subject:
-                "Új vélemény érkezett – jóváhagyás szükséges",
+                "FOLBI – Új ügyfélvélemény érkezett – jóváhagyás szükséges",
 
               html: `
-                <h2>Új vélemény érkezett</h2>
+                <h2>FOLBI Duguláselhárítás Mohács és környéke</h2>
+
+                <h3>Új ügyfélvélemény érkezett</h3>
 
                 <p>
                   <strong>Név:</strong>
@@ -177,7 +180,8 @@ export async function POST(request) {
               `,
 
               text:
-                `Új vélemény érkezett\n\n` +
+                `FOLBI Duguláselhárítás Mohács és környéke\n\n` +
+                `Új ügyfélvélemény érkezett\n\n` +
                 `Név: ${name}\n` +
                 `Értékelés: ${stars}\n` +
                 `Vélemény: ${message}\n\n` +
@@ -224,3 +228,4 @@ export async function POST(request) {
     );
   }
 }
+
