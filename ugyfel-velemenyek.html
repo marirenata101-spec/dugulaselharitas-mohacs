@@ -1,80 +1,44 @@
-
 <!DOCTYPE html>
 <html lang="hu">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-
   <title>Ügyfélvélemények | FOLBI Duguláselhárítás Mohács és környéke</title>
-
-  <meta
-    name="description"
-    content="Ügyfeleink véleményei és tapasztalatai a FOLBI Duguláselhárítás Mohács és környéke szolgáltatásairól."
-  />
-
+  <meta name="description" content="Ügyfeleink véleményei és tapasztalatai a FOLBI Duguláselhárítás Mohács és környéke szolgáltatásairól." />
   <meta name="robots" content="index, follow" />
-
-  <link
-    rel="canonical"
-    href="https://dugulaselharitas-mohacs.hu/ugyfel-velemenyek.html"
-  />
-
+  <link rel="canonical" href="https://dugulaselharitas-mohacs.hu/ugyfel-velemenyek.html" />
   <link rel="stylesheet" href="index.css" />
+<style>
+      .folbi-footer {background:#050817;color:#fff;text-align:center;padding:32px 16px;}
+      .folbi-footer a,.folbi-footer button {color:#34d399;}
+      .folbi-footer button {background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit;}
+      #cookiePanel {position:fixed;bottom:16px;right:16px;left:auto;width:min(460px,calc(100% - 32px));box-sizing:border-box;background:#fff;color:#111827;border:1px solid #d1d5db;border-radius:16px;padding:20px;box-shadow:0 8px 32px #0003;z-index:9999;max-height:85vh;overflow:auto;}
+      #cookiePanel[hidden] {display:none;}
+      #cookiePanel button {padding:12px;border:1px solid #047857;border-radius:8px;background:#fff;color:#065f46;font:inherit;cursor:pointer;flex:1;}
+      #cookiePanel .cookie-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+    </style>
 </head>
-
 <body>
-
   <header class="hero">
     <div class="container">
-
-      <div class="top-badge">
-        FOLBI Duguláselhárítás Mohács és környéke
-      </div>
-
+      <div class="top-badge">FOLBI Duguláselhárítás Mohács és környéke</div>
       <h1>Ügyfélvélemények</h1>
-
-      <p class="hero-text">
-        Ügyfeleink tapasztalatai a FOLBI Duguláselhárítás
-        szolgáltatásairól.
-      </p>
-
+      <p class="hero-text">Ügyfeleink tapasztalatai a FOLBI Duguláselhárítás szolgáltatásairól.</p>
       <div class="hero-buttons">
-        <a class="btn btn-primary" href="/">
-          Vissza a főoldalra
-        </a>
-
-        <a class="btn btn-secondary" href="/#velemeny">
-          Véleményt írok
-        </a>
+        <a class="btn btn-primary" href="/">Vissza a főoldalra</a>
+        <a class="btn btn-secondary" href="/#velemeny">Véleményt írok</a>
       </div>
-
     </div>
   </header>
-
-
   <main>
-
     <section class="reviews-section">
       <div class="container">
-
         <h2>Vélemények</h2>
-
-        <p class="section-lead">
-          Az oldalon az általunk jóváhagyott ügyfélvélemények jelennek meg.
-        </p>
-
-        <div class="reviews" id="reviewsList">
-          <p class="section-lead">
-            Vélemények betöltése...
-          </p>
-        </div>
-
+        <p class="section-lead">Az oldalon az általunk jóváhagyott ügyfélvélemények jelennek meg.</p>
+        <div class="reviews" id="reviewsList"><p class="section-lead">Vélemények betöltése...</p></div>
       </div>
     </section>
-
   </main>
-
-
   <script>
     function escapeHtml(value) {
       return String(value ?? "")
@@ -84,68 +48,80 @@
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;");
     }
-
-
     async function loadReviews() {
       const container = document.getElementById("reviewsList");
-
       try {
         const response = await fetch("/api/reviews");
-
-        if (!response.ok) {
-          throw new Error("A vélemények betöltése nem sikerült.");
-        }
-
+        if (!response.ok) throw new Error("A vélemények betöltése nem sikerült.");
         const reviews = await response.json();
-
         if (!Array.isArray(reviews) || reviews.length === 0) {
-          container.innerHTML =
-            '<p class="section-lead">Még nincs megjeleníthető vélemény.</p>';
+          container.innerHTML = '<p class="section-lead">Még nincs megjeleníthető vélemény.</p>';
           return;
         }
-
-        container.innerHTML = reviews
-          .map((review) => {
-            const rating = Math.max(
-              1,
-              Math.min(5, Number(review.rating) || 5)
-            );
-
-            const stars =
-              "★".repeat(rating) +
-              "☆".repeat(5 - rating);
-
-            return `
-              <article class="review">
-
-                <div class="stars">
-                  ${stars}
-                </div>
-
-                <strong class="review-name">
-                  ${escapeHtml(review.name)}
-                </strong>
-
-                <p>
-                  „${escapeHtml(review.message)}”
-                </p>
-
-              </article>
-            `;
-          })
-          .join("");
-
+        container.innerHTML = reviews.map((review) => {
+          const rating = Math.max(1, Math.min(5, Number(review.rating) || 5));
+          const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+          return `<article class="review"><div class="stars">${stars}</div><strong class="review-name">${escapeHtml(review.name)}</strong><p>„${escapeHtml(review.message)}”</p></article>`;
+        }).join("");
       } catch (error) {
-        container.innerHTML =
-          '<p class="section-lead">A vélemények jelenleg nem tölthetők be.</p>';
-
+        container.innerHTML = '<p class="section-lead">A vélemények jelenleg nem tölthetők be.</p>';
         console.error(error);
       }
     }
-
-
     window.addEventListener("load", loadReviews);
   </script>
+  <!-- LÁBLÉC -->
+  <footer class="folbi-footer">
+      <strong>FOLBI Duguláselhárítás Mohács és környéke • Ügyfélvélemények</strong>
+      <p>© 2026 – Minden jog fenntartva.</p>
+      <p><a href="/adatkezeles.html">Adatkezelési tájékoztató</a> · <button type="button" id="cookieSettings">Sütibeállítások</button></p>
+    </footer>
+    <section id="cookiePanel" aria-labelledby="cookieTitle" hidden>
+      <h2 id="cookieTitle">Sütibeállítások</h2>
+      <p>A szükséges tárolás a beállítások megjegyzését szolgálja. Engedélyeddel a Google Ads segítségével mérjük a hirdetésekből érkező telefonhívásokat. Az elutasítás nem korlátozza a szolgáltatás igénybevételét.</p>
+      <p><a href="/adatkezeles.html">Adatkezelési tájékoztató</a></p>
+      <div class="cookie-actions">
+        <button type="button" id="cookieAccept">Mérés engedélyezése</button>
+        <button type="button" id="cookieReject">Nem szükséges sütik elutasítása</button>
+      </div>
+    </section>
+    <script>
+      (() => {
+        const key = 'folbi_cookie_choice_v1';
+        const panel = document.getElementById('cookiePanel');
+        let choice = null;
+        try { choice = localStorage.getItem(key); } catch (_) {}
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function(){ window.dataLayer.push(arguments); };
+        gtag('consent', 'default', {ad_storage:'denied', analytics_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'});
+        let loaded = false;
+        function enableMeasurement() {
+          gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied',analytics_storage:'denied'});
+          if (loaded) return;
+          loaded = true;
+          gtag('js', new Date());
+          gtag('config','AW-18040376498');
+          const script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18040376498';
+          document.head.appendChild(script);
+        }
+        if (choice === 'accepted') enableMeasurement();
+        else if (choice !== 'rejected') panel.hidden = false;
+        document.getElementById('cookieSettings').onclick = () => { panel.hidden = false; document.getElementById('cookieAccept').focus(); };
+        document.getElementById('cookieAccept').onclick = () => {
+          try { localStorage.setItem(key,'accepted'); } catch (_) {}
+          enableMeasurement(); panel.hidden = true;
+        };
+        document.getElementById('cookieReject').onclick = () => {
+          let saved = false;
+          try { localStorage.setItem(key,'rejected'); saved = true; } catch (_) {}
+          gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+          panel.hidden = true;
+          if (loaded && saved) location.reload();
+        };
+      })();
+    </script>
 
 </body>
 </html>
